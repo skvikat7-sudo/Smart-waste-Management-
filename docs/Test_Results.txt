@@ -1,0 +1,63 @@
+Required valid: PASS
+Input: 101 RECYCLABLE 100
+Processing Method: Recycling
+Recoverable Weight: 80.00 kg
+Residual Weight: 20.00 kg
+
+Required invalid: PASS
+Input: 101 ELECTRONIC -10
+InvalidWasteException: Waste weight must be positive.
+
+Biodegradable: PASS
+Input: 102 BIODEGRADABLE 250
+Processing Method: Composting
+Recoverable Weight: 150.00 kg
+Residual Weight: 100.00 kg
+
+Electronic: PASS
+Input: 103 ELECTRONIC 50
+Processing Method: Material recovery
+Recoverable Weight: 20.00 kg
+Residual Weight: 30.00 kg
+
+Maximum weight: PASS
+Input: 104 RECYCLABLE 1000
+Processing Method: Recycling
+Recoverable Weight: 800.00 kg
+Residual Weight: 200.00 kg
+
+Above maximum: PASS
+Input: 105 RECYCLABLE 1000.01
+InvalidWasteException: Waste weight must not exceed 1,000 kg.
+
+Zero weight: PASS
+Input: 106 BIODEGRADABLE 0
+InvalidWasteException: Waste weight must be positive.
+
+Zero ID: PASS
+Input: 0 BIODEGRADABLE 10
+InvalidWasteException: Batch ID must be positive.
+
+Negative ID: PASS
+Input: -1 RECYCLABLE 10
+InvalidWasteException: Batch ID must be positive.
+
+Unknown category: PASS
+Input: 107 PLASTIC 10
+InvalidWasteException: Invalid waste category.
+
+Malformed input: PASS
+Input: 108 ELECTRONIC abc
+InvalidWasteException: Enter a valid batch ID, category and weight.
+
+Nonfinite weight: PASS
+Input: 109 ELECTRONIC NaN
+InvalidWasteException: Waste weight must be a finite number.
+
+Decimal weight: PASS
+Input: 110 biodegradable 12.5
+Processing Method: Composting
+Recoverable Weight: 7.50 kg
+Residual Weight: 5.00 kg
+
+13/13 tests passed.

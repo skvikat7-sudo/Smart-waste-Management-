@@ -7,7 +7,8 @@
 
 ## Quick start
 1. Extract the entire ZIP.
-2. Double-click `Run_Windows.bat` or open the supplied JAR with Java.
+2. Double-click `Run_Windows.bat` to open the Apple-style Liquid Glass Lab UI.
+3. Use `Run_Console.bat` when demonstrating the Java console output.
 3. Enter one line containing batch ID, category and weight.
 4. For the required console demo, double-click `Run_Console.bat`.
 

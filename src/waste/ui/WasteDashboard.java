@@ -1,296 +1,269 @@
 package waste.ui;
 
+import java.awt.*;
+import java.awt.geom.*;
+import java.awt.image.BufferedImage;
+import java.net.URI;
+import java.util.Locale;
+import javax.swing.*;
+import javax.swing.event.DocumentEvent;
+import javax.swing.event.DocumentListener;
 import waste.controller.WasteController;
 import waste.controller.WasteResult;
 import waste.exception.InvalidWasteException;
 
-import javax.swing.*;
-import javax.swing.border.EmptyBorder;
-import java.awt.*;
-import java.awt.geom.Ellipse2D;
-import java.awt.geom.Point2D;
-import java.util.Locale;
-
-/**
- * Presentation layer only. All calculations remain in WasteController.
- * The moving crystal-like background is visual feedback, not business logic.
- */
+/** Desktop view. The controller performs all batch validation and processing. */
 public class WasteDashboard extends JPanel {
-    private static final Color INK = new Color(29, 29, 31);
-    private static final Color MUTED = new Color(60, 60, 67);
-    private static final Color CYAN = new Color(0, 122, 255);
-    private static final Color PURPLE = new Color(97, 85, 245);
-    /* Apple-style light Liquid Glass: white slab, glossy rim, soft shadow. */
-    private static final Color GLASS = new Color(255, 255, 255, 224);
-    private static final Color GLASS_LINE = new Color(255, 255, 255, 235);
-    private static final Color GLASS_INNER = new Color(255, 255, 255, 125);
-    private static final Color GLASS_SHADOW = new Color(0, 0, 0, 32);
-    private static final Font FONT = new Font("SansSerif", Font.PLAIN, 14);
-    private static final Font BOLD = new Font("SansSerif", Font.BOLD, 14);
+    private static final String REPO = "https://github.com/skvikat7-sudo/Smart-waste-Management-";
+    private static final Color INK = new Color(0x102644), BLUE = new Color(0x005ac6);
+    private static final String[] TYPES = {"Biodegradable","Recyclable","Electronic"};
+    private final JTextField batch = field("101","Batch ID"), weight = field("100","Weight in kg");
+    private final JButton process = new Button("Process batch", true);
+    private final JButton repo = new Button("GitHub",false);
+    private final JToggleButton[] types = new JToggleButton[3];
+    private final JLabel message = new JLabel("",SwingConstants.CENTER);
+    private BufferedImage scene, panel, orb, link;
+    private int category=1, left, top, cx, cy;
+    private WasteResult result;
+    private String error;
+    private double fill, target;
+    private float light=.3f;
+    private final Timer timer=new Timer(30,e->{
+        fill+=(target-fill)*.16;
+        if(Math.abs(fill-target)<.001) fill=target;
+        light=(float)(.5+.42*Math.sin(System.nanoTime()/1.8e9));
+        if(isShowing()) repaint();
+    });
 
-    private final JTextField batch = new JTextField("101");
-    private final JTextField weight = new JTextField("100");
-    private final JComboBox<String> category = new JComboBox<>(
-            new String[]{"BIODEGRADABLE", "RECYCLABLE", "ELECTRONIC"});
-    private final JLabel status = new JLabel("SYSTEM READY  •  AWAITING BATCH");
-    private final ResultCard result = new ResultCard();
-    private float phase = 0;
-
-    public WasteDashboard() {
-        setLayout(new BorderLayout(0, 22));
-        setBorder(new EmptyBorder(30, 38, 25, 38));
-        setOpaque(false);
-
-        Timer motion = new Timer(45, e -> {
-            phase += 0.012f;
-            repaint();
+    public WasteDashboard(){
+        setLayout(null);
+        setPreferredSize(new Dimension(1080,680));
+        add(batch); add(weight); add(process); add(repo); add(message);
+        message.setFont(font(13,true));
+        message.setForeground(new Color(0x912232));
+        ButtonGroup group=new ButtonGroup();
+        for(int i=0;i<types.length;i++){
+            final int index=i;
+            types[i]=new JToggleButton(TYPES[i]){
+                protected void paintComponent(Graphics raw){
+                    Graphics2D g=Glass.smooth(raw);
+                    g.setColor(isSelected()?new Color(255,255,255,230):
+                        new Color(255,255,255,getModel().isRollover()?125:50));
+                    g.fillRoundRect(0,0,getWidth(),getHeight(),26,26);
+                    if(hasFocus()){g.setColor(BLUE);g.drawRoundRect(1,1,getWidth()-3,getHeight()-3,25,25);}
+                    g.dispose();
+                    super.paintComponent(raw);
+                }
+            };
+            JToggleButton tab=types[i];
+            tab.setContentAreaFilled(false); tab.setBorderPainted(false); tab.setFocusPainted(false);
+            tab.setRolloverEnabled(true); tab.setMargin(new Insets(0,0,0,0));tab.setFont(font(13,true));
+            tab.setForeground(INK);tab.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+            tab.addActionListener(e->{category=index;clear();});
+            group.add(tab);add(tab);
+        }
+        types[category].setSelected(true);
+        DocumentListener changed=new DocumentListener(){
+            public void insertUpdate(DocumentEvent e){clear();}
+            public void removeUpdate(DocumentEvent e){clear();}
+            public void changedUpdate(DocumentEvent e){clear();}
+        };
+        for(JTextField field:new JTextField[]{batch,weight}){
+            field.getDocument().addDocumentListener(changed);
+            field.addActionListener(e->processBatch());
+        }
+        process.addActionListener(e->processBatch());
+        repo.setToolTipText(REPO);
+        repo.addActionListener(e->{
+            try{Desktop.getDesktop().browse(URI.create(REPO));}
+            catch(Exception ex){JOptionPane.showInputDialog(this,"Copy the repository address",REPO);}
         });
-        motion.start();
-
-        JPanel header = new JPanel(new BorderLayout());
-        header.setOpaque(false);
-        JLabel title = text("WASTE / CONTROL", 15, true, CYAN);
-        JLabel project = text("SMART MATERIAL RECOVERY  /  JAVA", 12, true, MUTED);
-        header.add(title, BorderLayout.WEST);
-        header.add(project, BorderLayout.EAST);
-        add(header, BorderLayout.NORTH);
-
-        GlassPanel input = new GlassPanel();
-        input.setLayout(new GridBagLayout());
-        GridBagConstraints g = new GridBagConstraints();
-        g.fill = GridBagConstraints.HORIZONTAL;
-        g.weightx = 1;
-        g.insets = new Insets(10, 18, 10, 18);
-
-        JLabel heading = text("Batch intake", 28, true, INK);
-        addAt(input, heading, g, 0, 0, 2);
-        addAt(input, text("Enter the batch details. The controller applies the category rule.", 13, false, MUTED), g, 1, 0, 2);
-        addAt(input, text("BATCH ID", 11, true, MUTED), g, 2, 0, 1);
-        addAt(input, text("TOTAL WEIGHT (KG)", 11, true, MUTED), g, 2, 1, 1);
-        style(batch);
-        style(weight);
-        addAt(input, batch, g, 3, 0, 1);
-        addAt(input, weight, g, 3, 1, 1);
-        addAt(input, text("WASTE CATEGORY", 11, true, MUTED), g, 4, 0, 2);
-        style(category);
-        addAt(input, category, g, 5, 0, 2);
-        JButton process = new GlassButton("PROCESS BATCH");
-        process.addActionListener(e -> processBatch());
-        addAt(input, process, g, 6, 0, 2);
-        status.setFont(FONT);
-        status.setForeground(CYAN);
-        addAt(input, status, g, 7, 0, 2);
-        addAt(input, text("Recovery rates: biodegradable 60%  •  recyclable 80%  •  electronic 40%", 11, false, MUTED), g, 8, 0, 2);
-
-        JPanel left = new JPanel(new BorderLayout());
-        left.setOpaque(false);
-        left.add(input, BorderLayout.NORTH);
-
-        JPanel right = new JPanel(new BorderLayout());
-        right.setOpaque(false);
-        right.add(result, BorderLayout.CENTER);
-
-        JPanel center = new JPanel(new GridLayout(1, 2, 22, 0));
-        center.setOpaque(false);
-        center.add(left);
-        center.add(right);
-        add(center, BorderLayout.CENTER);
-
-        JLabel footer = text("S.K. VIKAT  /  1DB25CS139     +     PAVITHRA S  /  1DB25CS118", 11, true, MUTED);
-        add(footer, BorderLayout.SOUTH);
+        processBatch();
     }
 
-    private void processBatch() {
-        try {
-            WasteResult r = WasteController.process(
-                    Integer.parseInt(batch.getText().trim()),
-                    String.valueOf(category.getSelectedItem()),
-                    Double.parseDouble(weight.getText().trim()));
-            result.showResult(r);
-            status.setText("BATCH PROCESSED  •  RESULT VERIFIED");
-            status.setForeground(CYAN);
-        } catch (InvalidWasteException e) {
-            result.showError(e.getMessage());
-            status.setText("BATCH REJECTED  •  INVALID INPUT");
-            status.setForeground(new Color(255, 150, 157));
-        } catch (NumberFormatException e) {
-            result.showError("Enter a valid batch ID and weight.");
-            status.setText("BATCH REJECTED  •  INVALID INPUT");
-            status.setForeground(new Color(255, 150, 157));
+    public void addNotify(){super.addNotify();timer.start();}
+    public void removeNotify(){timer.stop();super.removeNotify();}
+
+    private void clear(){
+        result=null; error=null; message.setText(""); target=fill=0; repaint();
+    }
+
+    private void processBatch(){
+        clear();
+        try{
+            int id=Integer.parseInt(batch.getText().trim());
+            double kg=Double.parseDouble(weight.getText().trim());
+            result=WasteController.process(id,TYPES[category],kg);
+            target=result.getRecoverable()/kg;
+            if(!isShowing()) fill=target;
+        }catch(InvalidWasteException ex){error=ex.getMessage();}
+        catch(NumberFormatException ex){error="Enter a valid batch ID and weight.";}
+        if(error!=null) message.setText("Correct the input and try again.");
+        repaint();
+    }
+
+    private static Font font(int size,boolean bold){
+        return new Font("SansSerif",bold?Font.BOLD:Font.PLAIN,size);
+    }
+
+    private static JTextField field(String value,String name){
+        JTextField f=new JTextField(value){
+            protected void paintComponent(Graphics raw){
+                Graphics2D g=Glass.smooth(raw);
+                g.setPaint(new GradientPaint(0,0,new Color(230,244,255,180),0,getHeight(),new Color(255,255,255,195)));
+                g.fillRoundRect(0,0,getWidth(),getHeight(),28,28);
+                g.setColor(hasFocus()?BLUE:new Color(255,255,255,225));
+                g.setStroke(new BasicStroke(1.8f));g.drawRoundRect(1,1,getWidth()-3,getHeight()-3,27,27);
+                g.dispose();super.paintComponent(raw);
+            }
+        };
+        f.setOpaque(false); f.setFont(font(21,false)); f.setForeground(INK);
+        f.setBorder(BorderFactory.createEmptyBorder(0,14,0,12));
+        f.getAccessibleContext().setAccessibleName(name);
+        return f;
+    }
+
+    private class Button extends JButton {
+        private final boolean primary;
+        Button(String name,boolean primary){
+            super(name); this.primary=primary;
+            setFont(font(primary?17:14,true));setForeground(Color.WHITE);
+            setContentAreaFilled(false);setBorderPainted(false);setFocusPainted(false);
+            setRolloverEnabled(true);setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        }
+        protected void paintComponent(Graphics raw){
+            Graphics2D g=Glass.smooth(raw);
+            int w=getWidth(),h=getHeight();
+            if(!primary && link!=null)g.drawImage(link,0,0,null);
+            g.setPaint(primary?new GradientPaint(0,0,new Color(0x1486f4),0,h,new Color(0x0044aa)):
+                    new Color(4,34,80,100));
+            g.fillRoundRect(0,0,w,h,h,h);
+            if(getModel().isPressed() || getModel().isRollover()){
+                g.setColor(getModel().isPressed()?new Color(0,0,0,55):new Color(255,255,255,34));
+                g.fillRoundRect(0,0,w,h,h,h);
+            }
+            Glass.rim(g,w,h,h/2,light);
+            if(hasFocus()){g.setColor(Color.WHITE);g.setStroke(new BasicStroke(1));g.drawRoundRect(4,4,w-9,h-9,h-9,h-9);}
+            g.dispose();super.paintComponent(raw);
         }
     }
-
-    private static void addAt(JPanel panel, Component component, GridBagConstraints source, int row, int col, int span) {
-        GridBagConstraints g = (GridBagConstraints) source.clone();
-        g.gridx = col;
-        g.gridy = row;
-        g.gridwidth = span;
-        panel.add(component, g);
+    public void doLayout(){
+        left=(getWidth()-960)/2; top=(getHeight()-448)/2+8;
+        cx=left+724;cy=top+126;
+        batch.setBounds(left+32,top+125,152,53);
+        weight.setBounds(left+198,top+125,206,53);
+        int x=left+32;
+        for(int i=0;i<3;i++){
+            int width=i==0?134:114;
+            types[i].setBounds(x,top+236,width,48); x+=width+5;
+        }
+        process.setBounds(left+32,top+334,372,56);
+        message.setBounds(left+8,top+394,420,38);
+        repo.setBounds(left+842,top-90,118,42);
     }
 
-    private static JLabel text(String value, int size, boolean bold, Color color) {
-        JLabel label = new JLabel(value);
-        label.setFont(new Font("SansSerif", bold ? Font.BOLD : Font.PLAIN, size));
-        label.setForeground(color);
-        return label;
+    private void centered(Graphics2D g,String s,int y,int size,boolean bold){
+        g.setFont(font(size,bold));
+        int x=cx-g.getFontMetrics().stringWidth(s)/2;
+        g.setColor(new Color(0,26,55,95));g.drawString(s,x,y+2);
+        g.setColor(Color.WHITE);g.drawString(s,x,y);
     }
 
-    private static void style(JComponent c) {
-        c.setFont(FONT);
-        c.setForeground(INK);
-        c.setBackground(new Color(246, 246, 248));
-        c.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createLineBorder(new Color(204, 247, 250, 115)),
-                new EmptyBorder(11, 12, 11, 12)));
-    }
-
-    @Override
-    protected void paintComponent(Graphics raw) {
-        Graphics2D g = (Graphics2D) raw.create();
-        g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-        g.setPaint(new GradientPaint(0, 0, new Color(242, 242, 247), getWidth(), getHeight(), new Color(232, 232, 239)));
-        g.fillRect(0, 0, getWidth(), getHeight());
-        float x = (float) (getWidth() * (0.18 + 0.08 * Math.sin(phase)));
-        float y = (float) (getHeight() * (0.24 + 0.06 * Math.cos(phase)));
-        g.setPaint(new RadialGradientPaint(new Point2D.Float(x, y), 260f,
-                new float[]{0f, 1f}, new Color[]{new Color(0, 122, 255, 35), new Color(0, 122, 255, 0)}));
-        g.fill(new Ellipse2D.Float(x - 260, y - 260, 520, 520));
-        x = (float) (getWidth() * (0.80 + 0.06 * Math.cos(phase * 0.8)));
-        y = (float) (getHeight() * (0.75 + 0.07 * Math.sin(phase * 0.8)));
-        g.setPaint(new RadialGradientPaint(new Point2D.Float(x, y), 300f,
-                new float[]{0f, 1f}, new Color[]{new Color(97, 85, 245, 28), new Color(97, 85, 245, 0)}));
-        g.fill(new Ellipse2D.Float(x - 300, y - 300, 600, 600));
+    protected void paintChildren(Graphics raw){
+        Graphics2D g=Glass.smooth(raw);
+        super.paintChildren(g);
         g.dispose();
-        super.paintComponent(raw);
     }
 
-    public static void showWindow() {
-        JFrame frame = new JFrame("Smart Waste Segregation System");
+    protected void paintComponent(Graphics raw){
+        int w=getWidth(),h=getHeight();
+        if(scene==null || scene.getWidth()!=w || scene.getHeight()!=h){
+            scene=Glass.landscape(w,h);
+            panel=Glass.lens(scene,left,top,436,448,41,14);
+            orb=Glass.lens(scene,cx-122,cy-122,244,244,122,3);
+            link=Glass.lens(scene,repo.getX(),repo.getY(),118,42,21,5);
+        }
+        Graphics2D g=Glass.smooth(raw);
+        g.drawImage(scene,0,0,null);
+        g.setPaint(new GradientPaint(0,cy+55,new Color(2,33,61,0),0,cy+195,new Color(2,27,53,151)));
+        g.fillRect(0,cy+55,w,h);
+        g.setColor(Color.WHITE);
+        g.setFont(font(24,true));g.drawString("Smart Waste Segregation",left,top-61);
+        g.setFont(font(13,false));
+        g.drawString("S.K. Vikat   /   1DB25CS139          Pavithra S   /   1DB25CS118",left,top+504);
+        String course="B25CS35    /    Problem 19";
+        g.drawString(course,left+960-g.getFontMetrics().stringWidth(course),top+504);
+        Graphics2D p=(Graphics2D)g.create();
+        p.translate(left,top);
+        for(int n=1;n<=22;n++){
+            p.setColor(new Color(0,25,59,4));
+            p.fillRoundRect(-n,9-n,436+2*n,448+2*n,82+2*n,82+2*n);
+        }
+        p.drawImage(panel,0,0,null);
+        p.setPaint(new GradientPaint(0,0,new Color(247,251,255,135),0,448,new Color(222,245,255,162)));
+        p.fillRoundRect(0,0,436,448,82,82);
+        Glass.rim(p,436,448,41,light);
+        p.setColor(INK);p.setFont(font(31,true));p.drawString("Waste batch",32,61);
+        p.setFont(font(15,true));
+        p.drawString("Batch ID",32,113);p.drawString("Weight (kg)",198,113);
+        p.drawString("Waste category",32,224);
+        p.setFont(font(13,false));p.drawString("Enter a weight above 0 kg and up to 1,000 kg.",33,311);
+        p.dispose();
+        drawGauge(g);
+        if(result!=null){
+            centered(g,result.getMethod(),cy+182,31,true);
+            centered(g,"Processing method",cy+206,14,false);
+            g.setColor(new Color(255,255,255,103));
+            g.drawLine(cx-190,cy+227,cx+190,cy+227);
+            g.drawLine(cx,cy+245,cx,cy+297);
+            for(int i=0;i<2;i++){
+                Graphics2D part=(Graphics2D)g.create();
+                part.translate(i==0?-102:102,0);
+                double kg=i==0?result.getRecoverable():result.getResidual();
+                centered(part,String.format(Locale.ROOT,"%.2f kg",kg),cy+267,25,true);
+                centered(part,i==0?"Recoverable":"Residual",cy+293,15,false);
+                part.dispose();
+            }
+        }else{
+            centered(g,error==null?"Ready to process":"Invalid batch",cy+185,30,true);
+            centered(g,error==null?"Select a category and press Process batch.":"InvalidWasteException",cy+224,17,true);
+            if(error!=null) centered(g,error,cy+256,16,false);
+        }
+        g.dispose();
+    }
+
+    private void drawGauge(Graphics2D g){
+        Graphics2D a=(Graphics2D)g.create();
+        a.translate(cx-122,cy-122);
+        a.drawImage(orb,0,0,null);
+        a.setColor(error==null?new Color(2,37,82,107):new Color(154,26,54,184));
+        a.fillOval(0,0,244,244);
+        if(result!=null){
+            Shape before=a.getClip();
+            a.clip(new Ellipse2D.Double(1,1,242,242));
+            double y=244*(1-fill),swell=10*(light-.5);
+            Path2D water=new Path2D.Double();
+            water.moveTo(0,y);water.curveTo(76,y+18+swell,162,y-18-swell,244,y);
+            water.lineTo(244,245);water.lineTo(0,245);water.closePath();
+            a.setPaint(new GradientPaint(0,(int)y,new Color(0,176,227,168),0,244,new Color(0,42,155,199)));
+            a.fill(water);a.setColor(new Color(201,255,255,205));a.setStroke(new BasicStroke(2));a.draw(water);
+            a.setClip(before);
+        }
+        Glass.rim(a,244,244,122,light);
+        a.setPaint(new GradientPaint(0,5,new Color(255,255,255,175),0,68,new Color(255,255,255,0)));
+        a.fillOval(49,9,146,77);
+        a.setColor(new Color(255,255,255,145));a.setStroke(new BasicStroke(3));
+        a.drawArc(8,8,228,228,212,83);
+        a.dispose();
+        centered(g,result!=null?Math.round(target*100)+"%":error==null?"—":"!",cy+12,61,true);
+        centered(g,result==null?(error==null?"Awaiting batch":"Check input"):"Recovery rate",cy+43,15,true);
+    }
+
+    public static void showWindow(){
+        JFrame frame=new JFrame("Smart Waste Segregation System");
         frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         frame.setContentPane(new WasteDashboard());
-        frame.setSize(1120, 720);
-        frame.setMinimumSize(new Dimension(900, 620));
-        frame.setLocationRelativeTo(null);
-        frame.setVisible(true);
-    }
-
-    private static class GlassPanel extends JPanel {
-        GlassPanel() {
-            setOpaque(false);
-            setBorder(new EmptyBorder(18, 12, 18, 12));
-        }
-
-        @Override
-        protected void paintComponent(Graphics raw) {
-            Graphics2D g = (Graphics2D) raw.create();
-            g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-            g.setColor(GLASS_SHADOW);
-            g.fillRoundRect(8, 11, getWidth() - 1, getHeight() - 1, 24, 24);
-            g.setPaint(new GradientPaint(0, 0, new Color(255, 255, 255, 246),
-                    0, getHeight(), new Color(248, 249, 252, 226)));
-            g.fillRoundRect(0, 0, getWidth() - 8, getHeight() - 8, 22, 22);
-            g.setPaint(new GradientPaint(0, 0, new Color(255, 255, 255, 220),
-                    0, getHeight() / 2, new Color(255, 255, 255, 20)));
-            g.fillRoundRect(3, 3, getWidth() - 14, getHeight() / 2, 20, 20);
-            g.setColor(GLASS_INNER);
-            g.fillRoundRect(3, 3, getWidth() - 14, Math.min(105, getHeight() - 10), 24, 24);
-            g.setColor(GLASS_LINE);
-            g.drawRoundRect(0, 0, getWidth() - 9, getHeight() - 9, 25, 25);
-            g.setColor(new Color(255, 255, 255, 220));
-            g.drawLine(26, 2, Math.max(26, getWidth() - 42), 2);
-            g.setColor(new Color(0, 122, 255, 45));
-            g.drawLine(30, getHeight() - 10, Math.max(30, getWidth() - 48), getHeight() - 10);
-            g.dispose();
-            super.paintComponent(raw);
-        }
-    }
-
-    private static class GlassButton extends JButton {
-        GlassButton(String label) {
-            super(label);
-            setFont(BOLD);
-            setForeground(Color.WHITE);
-            setContentAreaFilled(false);
-            setFocusPainted(false);
-            setBorder(new EmptyBorder(14, 16, 14, 16));
-            setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-        }
-
-        @Override
-        protected void paintComponent(Graphics raw) {
-            Graphics2D g = (Graphics2D) raw.create();
-            g.setPaint(new GradientPaint(0, 0, new Color(38, 144, 255),
-                    0, getHeight(), new Color(0, 106, 230)));
-            g.fillRoundRect(0, 0, getWidth(), getHeight(), 16, 16);
-            g.setColor(new Color(255, 255, 255, 175));
-            g.drawLine(13, 2, getWidth() - 14, 2);
-            g.dispose();
-            super.paintComponent(raw);
-        }
-    }
-
-    private static class ResultCard extends GlassPanel {
-        private WasteResult result;
-        private String error;
-
-        void showResult(WasteResult value) {
-            result = value;
-            error = null;
-            repaint();
-        }
-
-        void showError(String message) {
-            result = null;
-            error = message;
-            repaint();
-        }
-
-        @Override
-        protected void paintComponent(Graphics raw) {
-            super.paintComponent(raw);
-            Graphics2D g = (Graphics2D) raw.create();
-            g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-            int x = 28;
-            int y = 45;
-            g.setFont(new Font("SansSerif", Font.BOLD, 12));
-            g.setColor(MUTED);
-            g.drawString("RECOVERY ASSESSMENT", x, y);
-            if (error != null) {
-                g.setFont(new Font("SansSerif", Font.BOLD, 29));
-                g.setColor(new Color(255, 150, 157));
-                g.drawString("Invalid batch", x, y + 58);
-                g.setFont(FONT);
-                g.setColor(INK);
-                g.drawString(error, x, y + 95);
-            } else if (result == null) {
-                g.setFont(new Font("SansSerif", Font.BOLD, 29));
-                g.setColor(INK);
-                g.drawString("Awaiting batch", x, y + 58);
-                g.setFont(FONT);
-                g.setColor(MUTED);
-                g.drawString("Process a batch to see the material split.", x, y + 95);
-            } else {
-                g.setFont(new Font("SansSerif", Font.BOLD, 30));
-                g.setColor(CYAN);
-                g.drawString(result.getMethod(), x, y + 58);
-                g.setFont(new Font("SansSerif", Font.BOLD, 38));
-                g.setColor(INK);
-                g.drawString(String.format(Locale.ROOT, "%.2f kg", result.getRecoverable()), x, y + 125);
-                g.setFont(FONT);
-                g.setColor(MUTED);
-                g.drawString("recoverable material", x, y + 150);
-                g.setColor(CYAN);
-                g.fillRoundRect(x, y + 178, getWidth() - 56, 18, 9, 9);
-                g.setColor(new Color(255, 255, 255, 150));
-                g.fillRoundRect(x, y + 178, Math.max(8, getWidth() - 56), 18, 9, 9);
-                g.setFont(new Font("SansSerif", Font.BOLD, 24));
-                g.setColor(INK);
-                g.drawString(String.format(Locale.ROOT, "%.2f kg", result.getResidual()), x, y + 250);
-                g.setFont(FONT);
-                g.setColor(MUTED);
-                g.drawString("residual material", x, y + 275);
-            }
-            g.dispose();
-        }
+        frame.pack();frame.setMinimumSize(new Dimension(1000,655));
+        frame.setLocationRelativeTo(null);frame.setVisible(true);
     }
 }

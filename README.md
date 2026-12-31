@@ -5,10 +5,10 @@
 - S.K. Vikat — 1DB25CS139
 - Pavithra S — 1DB25CS118
 
-## Quick start (Windows)
+## Quick start
 1. Extract the entire ZIP.
 2. Double-click `Run_Windows.bat` or open the supplied JAR with Java.
-3. Enter batch ID, category and weight, then press **Process batch**.
+3. Enter one line containing batch ID, category and weight.
 4. For the required console demo, double-click `Run_Console.bat`.
 
 Java 8 or newer is required. The supplied JAR is not a bundled Java runtime.
@@ -32,12 +32,11 @@ Use the included build scripts with a JDK (javac and jar on PATH). The prebuilt 
 Recovery = total weight × assumed rate. Residual = total − recovery.
 Batch ID is a positive integer, weight is finite and must be greater than zero and at most 1,000 kg. Unknown categories and malformed input are rejected. Rates are exercise assumptions, not real-world operational guarantees.
 
-## Project structure
+## Simple project structure
 - `waste.model`: interface and three concrete processor classes.
 - `waste.exception`: checked InvalidWasteException.
-- `waste.controller`: validation, runtime dispatch, immutable results, console entry point.
-- `waste.ui`: Swing dashboard; calls the same controller.
-- `previews/`: images rendered directly by the Swing panel.
+ - `waste.controller`: validation, runtime dispatch, result formatting and console entry point.
+ - `previews/`: optional demonstration images.
 - `tests/`: repeatable console verification.
 - `docs/`: test transcript, rubric, viva and documentation.
 - `resources/fonts/`: IBM Plex Sans under the included SIL Open Font License.

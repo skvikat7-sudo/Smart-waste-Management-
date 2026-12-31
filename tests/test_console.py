@@ -19,7 +19,7 @@ cases = [
     ("Negative ID", "-1 RECYCLABLE 10", invalid("Batch ID must be positive.")),
     ("Unknown category", "107 PLASTIC 10", invalid("Invalid waste category.")),
     ("Malformed input", "108 ELECTRONIC abc", invalid("Enter a valid batch ID, category and weight.")),
-    ("Nonfinite weight", "109 ELECTRONIC NaN", invalid("Waste weight must be a finite number.")),
+    ("Nonfinite weight", "109 ELECTRONIC NaN", invalid("Waste weight must be a valid number.")),
     ("Decimal weight", "110 biodegradable 12.5", valid("Composting", 7.5, 5)),
 ]
 failed = 0

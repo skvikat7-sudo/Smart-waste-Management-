@@ -1,34 +1,62 @@
-# Rubric and viva preparation
+# Simple viva preparation
 
-| Criterion | Marks | Demonstration |
+## Marking rubric
+
+| Criterion | Marks | What to show |
 |---|---:|---|
-| Business logic | 3 | All rates, recovery and residual; 1,000 kg max |
-| Java/OOP concepts | 4 | Interface, three implementing classes, encapsulation, runtime polymorphism |
-| Packages/modularity | 2 | Model, exception, controller, UI |
-| Exception handling | 2 | Checked InvalidWasteException, malformed input handling |
-| Mandatory test cases | 3 | Both specified cases matched exactly |
-| Code readability | 1 | Clear names, modular methods, concise core |
-| Project report | 10 | Report, workflow, UML, actual GUI renders, tests |
-| Total | 25 | Assessment by course faculty |
+| Business logic | 3 | Correct recovery and residual formulas |
+| Java/OOP concepts | 4 | Interface, implementation, overriding, polymorphism |
+| Packages/modularity | 2 | Model, controller and exception packages |
+| Exception handling | 2 | InvalidWasteException |
+| Mandatory test cases | 3 | Both given inputs work exactly |
+| Code readability | 1 | Short, clear classes |
+| Project report | 10 | Requirements, algorithm, diagram, output and source |
+| Total | 25 | |
 
-## Key viva questions
-1. **Why an interface?** It specifies a common contract which all three processing implementations must follow.
-2. **Where is polymorphism?** The controller declares a WasteProcessor reference and assigns an instance of the selected class. Java invokes its overridden method at runtime.
-3. **What is encapsulation?** Each processor keeps its weight private and exposes behavior through methods.
-4. **What is a checked exception?** InvalidWasteException extends Exception, so code calling a method that throws it must catch or declare it.
-5. **Why add packages?** They separate the model, validation, UI and exception responsibilities.
-6. **How is residual weight found?** Subtract recoverable weight from total weight.
-7. **What if the weight is 1000?** The upper bound is inclusive; it is valid.
-8. **Why share the controller?** Console and Swing execute identical business rules, avoiding inconsistent duplicate logic.
-9. **What is method overriding?** Each concrete processor defines the methods declared by WasteProcessor.
-10. **Are these real recovery rates?** No, they are assumptions specified in the exercise.
-11. **Does this physically sort waste?** No; it is a software simulation of classification and material recovery.
-12. **Can you add a waste type?** Implement WasteProcessor in a new class and add its selection to the controller.
+## Explain the project in one sentence
 
-## Live demo sequence
-- Process recyclable 100 kg: Recycling, 80.00 kg recovery and 20.00 kg residual.
-- Process biodegradable 250 kg: Composting, 150.00 kg recovery and 100.00 kg residual.
-- Process electronic 50 kg: Material recovery, 20.00 kg recovery and 30.00 kg residual.
-- Enter -10 kg: exception, no stale result.
-- Open Java execution details to show the runtime processor class.
-- Switch to console and run both mandatory test cases.
+The program reads a waste category and weight, selects the correct processor, calculates recovered and leftover weight, and rejects invalid input.
+
+## Explain each file
+
+- WasteProcessor.java: common interface with two required methods.
+- BiodegradableWaste.java: returns Composting and 60% recovery.
+- RecyclableWaste.java: returns Recycling and 80% recovery.
+- ElectronicWaste.java: returns Material recovery and 40% recovery.
+- InvalidWasteException.java: stores an invalid-input message.
+- WasteController.java: validates input and selects the processor.
+- WasteResult.java: calculates residual weight and formats output.
+- WasteApp.java: reads input and prints the result.
+
+## Easy viva answers
+
+1. Why use an interface?  
+   All waste processors need the same two methods, so the interface gives them one common structure.
+
+2. Where is polymorphism?  
+   The variable type is WasteProcessor, but it can store any of the three processor objects. The correct overridden method runs automatically.
+
+3. What is the formula?  
+   Recoverable weight is total weight multiplied by the category percentage. Residual weight is total minus recoverable.
+
+4. Why is weight private?  
+   It demonstrates encapsulation. The class controls its own data.
+
+5. Why use a custom exception?  
+   Invalid input needs a clear, project-specific error message.
+
+6. What happens for 101 RECYCLABLE 100?  
+   The program selects RecyclableWaste, calculates 80 kg recovered and 20 kg residual.
+
+7. What happens for 101 ELECTRONIC -10?  
+   The program rejects the negative weight and throws InvalidWasteException.
+
+8. Is this a real waste machine?  
+   No. It is a Java simulation of the classification and calculation process.
+
+## Demo inputs
+
+    101 RECYCLABLE 100
+    101 ELECTRONIC -10
+    102 BIODEGRADABLE 250
+    103 ELECTRONIC 50

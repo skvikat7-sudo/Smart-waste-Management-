@@ -52,7 +52,7 @@ InvalidWasteException: Enter a valid batch ID, category and weight.
 
 Nonfinite weight: PASS
 Input: 109 ELECTRONIC NaN
-InvalidWasteException: Waste weight must be a finite number.
+InvalidWasteException: Waste weight must be a valid number.
 
 Decimal weight: PASS
 Input: 110 biodegradable 12.5

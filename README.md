@@ -1,62 +1,60 @@
-# Smart Waste Segregation System — Problem 19
+# Smart Waste Segregation System | Problem 19
 
-**B25CS35 Programming with Java** | Don Bosco Institute of Technology
+B25CS35 Programming with Java, semester III, section A  
+S.K. Vikat (1DB25CS139) and Pavithra S (1DB25CS118)
 
-- S.K. Vikat — 1DB25CS139
-- Pavithra S — 1DB25CS118
+## Run the submission
 
-## Quick start
-1. Download the [project ZIP](https://github.com/skvikat7-sudo/Smart-waste-Management-/archive/refs/heads/main.zip) and extract it.
-2. Open the extracted folder and double-click `Run_Windows.bat`. The standalone Java app opens with batch 101 already processed.
-3. Enter the batch ID and weight, select a category, and click **Process batch** or press Enter in a field. For the invalid case, use 101, Electronic and -10.
-4. To demonstrate console output, double-click `Run_Console.bat` and enter one line containing the ID, category and weight.
+Extract the [submission ZIP](https://github.com/skvikat7-sudo/Smart-waste-Management-/archive/refs/heads/syllabus-submission.zip) and double-click **Run_Windows.bat**. Java 8 or newer is required.
 
-![Desktop view after processing 100 kg of recyclable waste](previews/Valid_Recyclable.png)
+Type one batch on one line and press Enter.
 
-[Project report](Smart_Waste_Segregation_System_Report.pdf) · [Java controller](src/waste/controller/WasteController.java)
+    101 RECYCLABLE 100
 
-Java 8 or newer is required. The supplied JAR is not a bundled Java runtime.
-On macOS / Linux / Windows terminal:
-```
-java -jar Smart_Waste_Segregation_System.jar
-java -jar Smart_Waste_Segregation_System.jar --console
-```
-For console mode, enter a single line, e.g. `101 RECYCLABLE 100`. Use `--console` in headless environments.
+Expected output
 
-## Build and test
-Use the included build scripts with a JDK (javac and jar on PATH). The prebuilt JAR has Java 8-targeted bytecode and was executed using Java 21. Automated verification: `python tests/test_console.py` (Python 3 only needed for the test runner, not the application). See docs/Test_Results.txt for captured results.
+    Processing Method: Recycling
+    Recoverable Weight: 80.00 kg
+    Residual Weight: 20.00 kg
 
-## Requirements and calculation
+Run it again with the invalid batch.
+
+    101 ELECTRONIC -10
+
+Expected output
+
+    InvalidWasteException: Waste weight must be positive.
+
+The Windows launcher passes the input to Java as three command-line arguments. In a terminal, pass all three values after the JAR name.
+
+    java -jar Smart_Waste_Segregation_System.jar 101 RECYCLABLE 100
+    java -jar Smart_Waste_Segregation_System.jar 101 ELECTRONIC -10
+
+## Viva guide
+
+Open [WasteApp.java](src/waste/controller/WasteApp.java). The input array holds "101", "RECYCLABLE" and "100". Java converts the ID and weight to numbers, checks their limits and creates a RecyclableWaste object. The processor returns the method name and 80 kg. Subtraction gives 20 kg of residual waste.
+
+| Notes | What to point to |
+|---|---|
+| Module 1, pp. 15-23, 41-46 | Private fields, constructors, this, methods, static and final. |
+| Module 2, pp. 20-27 | InvalidWasteException extends Exception. Java selects the implementation of the interface methods at runtime. |
+| Module 3, pp. 2-7, 18-24 | Three packages, imports, one [WasteProcessor](src/waste/model/WasteProcessor.java) interface and three implementations. |
+| Module 4, pp. 8-13, 16-19, 25 | Command-line arguments, number conversion, multiple catch clauses, throw and [InvalidWasteException](src/waste/exception/InvalidWasteException.java). |
+
+Module 5 covers generics and collections. Processing one batch requires neither.
+
+Module 4, page 11 uses Integer.parseInt. The program also calls Double.parseDouble for decimal weights, Double.isNaN to reject NaN, equalsIgnoreCase for category comparison and printf to print two decimal places. The slides cover these concepts without showing every helper method individually.
+
+## Business rules
+
 | Category | Method | Recovery |
 |---|---|---:|
-| BIODEGRADABLE | Composting | 60% |
-| RECYCLABLE | Recycling | 80% |
-| ELECTRONIC | Material recovery | 40% |
+| [BIODEGRADABLE](src/waste/model/BiodegradableWaste.java) | Composting | 60% |
+| [RECYCLABLE](src/waste/model/RecyclableWaste.java) | Recycling | 80% |
+| [ELECTRONIC](src/waste/model/ElectronicWaste.java) | Material recovery | 40% |
 
-Recovery = total weight × assumed rate. Residual = total − recovery.
-Batch ID is a positive integer, weight is finite and must be greater than zero and at most 1,000 kg. Unknown categories and malformed input are rejected. Rates are exercise assumptions, not real-world operational guarantees.
+Batch IDs must be positive integers. Weight must be greater than zero and at most 1,000 kg. The recovery rates are assumptions for this exercise.
 
-## Simple project structure
-- `waste.model`: interface and three concrete processor classes.
-- `waste.exception`: checked InvalidWasteException.
-- `waste.controller`: validation, runtime dispatch, result formatting and console entry point.
-- `waste.ui`: Swing controls and Java2D rendering. Glass samples a cached landscape and bends it along the rim. Only the GitHub button opens a browser.
-- `previews/`: run `java -Djava.awt.headless=true -cp Smart_Waste_Segregation_System.jar tests/DesktopPreview.java` with JDK 11+ to verify and regenerate four desktop captures.
-- `build/make_report.py`: run with Python 3 and ReportLab to rebuild the PDF from the previews, college emblems and Java sources.
-- `tests/`: repeatable console verification.
-- `docs/`: test transcript, rubric, viva and documentation.
-- `resources/fonts/`: IBM Plex Sans under the included SIL Open Font License.
+[Project report](Smart_Waste_Segregation_System_Report.pdf) · [Test results](docs/Test_Results.txt)
 
-No network, database, hardware, paid dependencies or admin permission is required once Java is available.
-
-## Required test cases
-```
-101 RECYCLABLE 100
-Processing Method: Recycling
-Recoverable Weight: 80.00 kg
-Residual Weight: 20.00 kg
-```
-```
-101 ELECTRONIC -10
-InvalidWasteException: Waste weight must be positive.
-```
+The six Java files in src comprise the whole program. Rebuild with a JDK using Build_Windows.bat on Windows or bash build.sh on macOS or Linux.

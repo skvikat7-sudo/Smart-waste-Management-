@@ -36,6 +36,7 @@ Batch ID is a positive integer, weight is finite and must be greater than zero a
 - `waste.model`: interface and three concrete processor classes.
 - `waste.exception`: checked InvalidWasteException.
  - `waste.controller`: validation, runtime dispatch, result formatting and console entry point.
+ - `waste.ui`: glassmorphism presentation layer only; it calls the same controller.
  - `previews/`: optional demonstration images.
 - `tests/`: repeatable console verification.
 - `docs/`: test transcript, rubric, viva and documentation.

@@ -1,10 +1,16 @@
 package waste.controller;
 
 import java.util.Scanner;
+import javax.swing.SwingUtilities;
 import waste.exception.InvalidWasteException;
+import waste.ui.WasteDashboard;
 
 public class WasteApp {
     public static void main(String[] args) {
+        if (args.length == 0) {
+            SwingUtilities.invokeLater(WasteDashboard::showWindow);
+            return;
+        }
         try {
             Scanner sc = new Scanner(System.in);
             int id = sc.nextInt();

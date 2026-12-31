@@ -14,6 +14,10 @@ public class WasteResult {
         this.residual = total - recoverable;
     }
 
+    public String getMethod() { return method; }
+    public double getRecoverable() { return recoverable; }
+    public double getResidual() { return residual; }
+
     public String format() {
         return String.format(Locale.ROOT,
                 "Processing Method: %s%nRecoverable Weight: %.2f kg%nResidual Weight: %.2f kg",

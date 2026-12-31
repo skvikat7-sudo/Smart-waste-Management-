@@ -19,8 +19,10 @@ public class WasteDashboard extends JPanel {
     private static final Color MUTED = new Color(171, 202, 207);
     private static final Color CYAN = new Color(122, 238, 222);
     private static final Color PURPLE = new Color(175, 142, 255);
-    private static final Color GLASS = new Color(255, 255, 255, 31);
-    private static final Color GLASS_LINE = new Color(255, 255, 255, 78);
+    private static final Color GLASS = new Color(14, 21, 34, 232);
+    private static final Color GLASS_LINE = new Color(225, 249, 255, 155);
+    private static final Color GLASS_INNER = new Color(255, 255, 255, 28);
+    private static final Color GLASS_SHADOW = new Color(0, 0, 0, 125);
     private static final Font FONT = new Font("SansSerif", Font.PLAIN, 14);
     private static final Font BOLD = new Font("SansSerif", Font.BOLD, 14);
 
@@ -134,9 +136,9 @@ public class WasteDashboard extends JPanel {
     private static void style(JComponent c) {
         c.setFont(FONT);
         c.setForeground(INK);
-        c.setBackground(new Color(255, 255, 255, 38));
+        c.setBackground(new Color(20, 31, 47));
         c.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createLineBorder(GLASS_LINE),
+                BorderFactory.createLineBorder(new Color(204, 247, 250, 115)),
                 new EmptyBorder(11, 12, 11, 12)));
     }
 
@@ -178,10 +180,17 @@ public class WasteDashboard extends JPanel {
         protected void paintComponent(Graphics raw) {
             Graphics2D g = (Graphics2D) raw.create();
             g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-            g.setColor(GLASS);
-            g.fillRoundRect(0, 0, getWidth(), getHeight(), 25, 25);
+            g.setColor(GLASS_SHADOW);
+            g.fillRoundRect(7, 10, getWidth() - 1, getHeight() - 1, 26, 26);
+            g.setPaint(new GradientPaint(0, 0, new Color(35, 56, 79, 245),
+                    0, getHeight(), new Color(8, 14, 26, 240)));
+            g.fillRoundRect(0, 0, getWidth() - 8, getHeight() - 8, 25, 25);
+            g.setColor(GLASS_INNER);
+            g.fillRoundRect(3, 3, getWidth() - 14, Math.min(82, getHeight() - 10), 22, 22);
             g.setColor(GLASS_LINE);
-            g.drawRoundRect(0, 0, getWidth() - 1, getHeight() - 1, 25, 25);
+            g.drawRoundRect(0, 0, getWidth() - 9, getHeight() - 9, 25, 25);
+            g.setColor(new Color(255, 255, 255, 82));
+            g.drawLine(24, 2, Math.max(24, getWidth() - 34), 2);
             g.dispose();
             super.paintComponent(raw);
         }
@@ -201,8 +210,11 @@ public class WasteDashboard extends JPanel {
         @Override
         protected void paintComponent(Graphics raw) {
             Graphics2D g = (Graphics2D) raw.create();
-            g.setColor(CYAN);
+            g.setPaint(new GradientPaint(0, 0, new Color(228, 255, 250),
+                    0, getHeight(), new Color(91, 215, 204)));
             g.fillRoundRect(0, 0, getWidth(), getHeight(), 16, 16);
+            g.setColor(new Color(255, 255, 255, 155));
+            g.drawLine(13, 2, getWidth() - 14, 2);
             g.dispose();
             super.paintComponent(raw);
         }

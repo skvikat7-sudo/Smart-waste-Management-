@@ -16,15 +16,15 @@ import java.util.Locale;
  * The moving crystal-like background is visual feedback, not business logic.
  */
 public class WasteDashboard extends JPanel {
-    private static final Color INK = new Color(235, 248, 249);
-    private static final Color MUTED = new Color(171, 202, 207);
-    private static final Color CYAN = new Color(122, 238, 222);
-    private static final Color PURPLE = new Color(175, 142, 255);
-    /* Liquid crystal material: translucent tint, not opaque dark cards. */
-    private static final Color GLASS = new Color(184, 239, 247, 76);
-    private static final Color GLASS_LINE = new Color(245, 255, 255, 190);
-    private static final Color GLASS_INNER = new Color(255, 255, 255, 54);
-    private static final Color GLASS_SHADOW = new Color(0, 10, 28, 145);
+    private static final Color INK = new Color(29, 29, 31);
+    private static final Color MUTED = new Color(60, 60, 67);
+    private static final Color CYAN = new Color(0, 122, 255);
+    private static final Color PURPLE = new Color(97, 85, 245);
+    /* Apple-style light Liquid Glass: white slab, glossy rim, soft shadow. */
+    private static final Color GLASS = new Color(255, 255, 255, 224);
+    private static final Color GLASS_LINE = new Color(255, 255, 255, 235);
+    private static final Color GLASS_INNER = new Color(255, 255, 255, 125);
+    private static final Color GLASS_SHADOW = new Color(0, 0, 0, 32);
     private static final Font FONT = new Font("SansSerif", Font.PLAIN, 14);
     private static final Font BOLD = new Font("SansSerif", Font.BOLD, 14);
 
@@ -138,7 +138,7 @@ public class WasteDashboard extends JPanel {
     private static void style(JComponent c) {
         c.setFont(FONT);
         c.setForeground(INK);
-        c.setBackground(new Color(30, 64, 78, 105));
+        c.setBackground(new Color(246, 246, 248));
         c.setBorder(BorderFactory.createCompoundBorder(
                 BorderFactory.createLineBorder(new Color(204, 247, 250, 115)),
                 new EmptyBorder(11, 12, 11, 12)));
@@ -148,17 +148,17 @@ public class WasteDashboard extends JPanel {
     protected void paintComponent(Graphics raw) {
         Graphics2D g = (Graphics2D) raw.create();
         g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-        g.setPaint(new GradientPaint(0, 0, new Color(4, 10, 24), getWidth(), getHeight(), new Color(11, 31, 53)));
+        g.setPaint(new GradientPaint(0, 0, new Color(242, 242, 247), getWidth(), getHeight(), new Color(232, 232, 239)));
         g.fillRect(0, 0, getWidth(), getHeight());
         float x = (float) (getWidth() * (0.18 + 0.08 * Math.sin(phase)));
         float y = (float) (getHeight() * (0.24 + 0.06 * Math.cos(phase)));
         g.setPaint(new RadialGradientPaint(new Point2D.Float(x, y), 260f,
-                new float[]{0f, 1f}, new Color[]{new Color(74, 239, 230, 90), new Color(74, 239, 230, 0)}));
+                new float[]{0f, 1f}, new Color[]{new Color(0, 122, 255, 35), new Color(0, 122, 255, 0)}));
         g.fill(new Ellipse2D.Float(x - 260, y - 260, 520, 520));
         x = (float) (getWidth() * (0.80 + 0.06 * Math.cos(phase * 0.8)));
         y = (float) (getHeight() * (0.75 + 0.07 * Math.sin(phase * 0.8)));
         g.setPaint(new RadialGradientPaint(new Point2D.Float(x, y), 300f,
-                new float[]{0f, 1f}, new Color[]{new Color(119, 161, 255, 65), new Color(119, 161, 255, 0)}));
+                new float[]{0f, 1f}, new Color[]{new Color(97, 85, 245, 28), new Color(97, 85, 245, 0)}));
         g.fill(new Ellipse2D.Float(x - 300, y - 300, 600, 600));
         g.dispose();
         super.paintComponent(raw);
@@ -185,20 +185,20 @@ public class WasteDashboard extends JPanel {
             Graphics2D g = (Graphics2D) raw.create();
             g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
             g.setColor(GLASS_SHADOW);
-            g.fillRoundRect(10, 14, getWidth() - 1, getHeight() - 1, 30, 30);
-            g.setPaint(new GradientPaint(0, 0, new Color(225, 252, 255, 100),
-                    getWidth(), getHeight(), new Color(46, 152, 178, 60)));
-            g.fillRoundRect(0, 0, getWidth() - 8, getHeight() - 8, 28, 28);
-            g.setPaint(new GradientPaint(0, 0, new Color(255, 255, 255, 68),
-                    0, getHeight() / 2, new Color(255, 255, 255, 0)));
-            g.fillRoundRect(3, 3, getWidth() - 14, getHeight() / 2, 24, 24);
+            g.fillRoundRect(8, 11, getWidth() - 1, getHeight() - 1, 24, 24);
+            g.setPaint(new GradientPaint(0, 0, new Color(255, 255, 255, 246),
+                    0, getHeight(), new Color(248, 249, 252, 226)));
+            g.fillRoundRect(0, 0, getWidth() - 8, getHeight() - 8, 22, 22);
+            g.setPaint(new GradientPaint(0, 0, new Color(255, 255, 255, 220),
+                    0, getHeight() / 2, new Color(255, 255, 255, 20)));
+            g.fillRoundRect(3, 3, getWidth() - 14, getHeight() / 2, 20, 20);
             g.setColor(GLASS_INNER);
             g.fillRoundRect(3, 3, getWidth() - 14, Math.min(105, getHeight() - 10), 24, 24);
             g.setColor(GLASS_LINE);
             g.drawRoundRect(0, 0, getWidth() - 9, getHeight() - 9, 25, 25);
-            g.setColor(new Color(255, 255, 255, 145));
+            g.setColor(new Color(255, 255, 255, 220));
             g.drawLine(26, 2, Math.max(26, getWidth() - 42), 2);
-            g.setColor(new Color(117, 248, 244, 105));
+            g.setColor(new Color(0, 122, 255, 45));
             g.drawLine(30, getHeight() - 10, Math.max(30, getWidth() - 48), getHeight() - 10);
             g.dispose();
             super.paintComponent(raw);
@@ -209,7 +209,7 @@ public class WasteDashboard extends JPanel {
         GlassButton(String label) {
             super(label);
             setFont(BOLD);
-            setForeground(new Color(8, 29, 39));
+            setForeground(Color.WHITE);
             setContentAreaFilled(false);
             setFocusPainted(false);
             setBorder(new EmptyBorder(14, 16, 14, 16));
@@ -219,10 +219,10 @@ public class WasteDashboard extends JPanel {
         @Override
         protected void paintComponent(Graphics raw) {
             Graphics2D g = (Graphics2D) raw.create();
-            g.setPaint(new GradientPaint(0, 0, new Color(228, 255, 250),
-                    0, getHeight(), new Color(91, 215, 204)));
+            g.setPaint(new GradientPaint(0, 0, new Color(38, 144, 255),
+                    0, getHeight(), new Color(0, 106, 230)));
             g.fillRoundRect(0, 0, getWidth(), getHeight(), 16, 16);
-            g.setColor(new Color(255, 255, 255, 155));
+            g.setColor(new Color(255, 255, 255, 175));
             g.drawLine(13, 2, getWidth() - 14, 2);
             g.dispose();
             super.paintComponent(raw);

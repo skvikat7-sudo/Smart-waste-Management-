@@ -7,12 +7,10 @@ public class BiodegradableWaste implements WasteProcessor {
         this.weight = weight;
     }
 
-    @Override
     public String processWaste() {
         return "Composting";
     }
 
-    @Override
     public double getRecoverableWeight() {
         return weight * 0.60;
     }

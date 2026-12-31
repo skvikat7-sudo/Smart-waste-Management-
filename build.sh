@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
-set -euo pipefail
+set -eu
 cd "$(dirname "$0")"
-mkdir -p build/desktop
-find src -name '*.java' > build/sources.txt
-javac -encoding UTF-8 -source 8 -target 8 -d build/desktop @build/sources.txt
-jar cfe Smart_Waste_Segregation_System.jar waste.controller.WasteApp -C build/desktop .
+mkdir -p build/classes
+javac -encoding UTF-8 -source 8 -target 8 -d build/classes -sourcepath src src/waste/controller/WasteApp.java
+jar cfe Smart_Waste_Segregation_System.jar waste.controller.WasteApp -C build/classes .

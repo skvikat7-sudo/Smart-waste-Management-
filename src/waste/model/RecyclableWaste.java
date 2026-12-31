@@ -7,12 +7,10 @@ public class RecyclableWaste implements WasteProcessor {
         this.weight = weight;
     }
 
-    @Override
     public String processWaste() {
         return "Recycling";
     }
 
-    @Override
     public double getRecoverableWeight() {
         return weight * 0.80;
     }
